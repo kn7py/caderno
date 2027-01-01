@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Caderno">
+<meta name="description" content="Caderno pessoal simples: despesas, receitas e hábitos. Os dados ficam no telemóvel.">
+<title>Caderno</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f6feb'/%3E%3Cpath d='M8 9h16v3H8zM8 15h16v3H8zM8 21h16v3H8z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="estilo.css">
+<style>
+.mes strong { text-transform: none; }
+.mes strong::first-letter { text-transform: uppercase; }
+@media (max-width: 340px) { .mes strong { font-size: 13px; } }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div>
+    <h1>Caderno</h1>
+    <p class="sub">A tua planilha pessoal</p>
+  </div>
+</header>
+
+<nav class="abas" role="tablist" aria-label="Secções">
+  <button class="aba ativa" role="tab" id="aba-despesas" aria-controls="painel-despesas" aria-selected="true" data-aba="despesas">Despesas</button>
+  <button class="aba" role="tab" id="aba-habitos" aria-controls="painel-habitos" aria-selected="false" data-aba="habitos">Hábitos</button>
+  <button class="aba" role="tab" id="aba-subscricoes" aria-controls="painel-subscricoes" aria-selected="false" data-aba="subscricoes">Subscrições</button>
+</nav>
+
+<main>
+<!-- ============ DESPESAS ============ -->
+<section id="painel-despesas" class="painel ativa" role="tabpanel" aria-labelledby="aba-despesas">
+  <div class="mes" aria-label="Escolher mês">
+    <button type="button" class="seta" id="d-ant" aria-label="Mês anterior">‹</button>
+    <strong id="d-mes" aria-live="polite">—</strong>
+    <button type="button" class="seta" id="d-prox" aria-label="Mês seguinte">›</button>
+    <button type="button" class="mini" id="d-hoje">Hoje</button>
+  </div>
+
+  <div class="totais">
+    <div class="total"><span>Gastou</span><strong id="t-gastou">0,00 €</strong></div>
+    <div class="total"><span>Recebeu</span><strong id="t-recebeu">0,00 €</strong></div>
+    <div class="total saldo"><span>Saldo</span><strong id="t-saldo">0,00 €</strong></div>
+  </div>
+
+  <form id="f-despesa" class="form-planilha" autocomplete="off" novalidate>
+    <div class="linha-campos">
+      <label class="campo">Data
+        <input type="date" id="f-data" required>
+      </label>
+      <label class="campo">Valor (€)
+        <input type="text" id="f-valor" inputmode="decimal" placeholder="0,00" maxlength="12" required>
+      </label>
+    </div>
+    <div class="linha-campos">
+      <label class="campo cresce">Descrição
+        <input type="text" id="f-desc" maxlength="60" placeholder="Ex.: café">
+      </label>
+      <label class="campo">Categoria
+        <select id="f-cat">
+          <option>Alimentação</option>
+          <option>Subscrições</option>
+          <option>Lazer</option>
+          <option>Essenciais</option>
+          <option>Investimentos</option>
+          <option>Receita</option>
+        </select>
+      </label>
+    </div>
+    <div class="acoes-form">
+      <button type="submit" class="principal" id="f-guardar">Adicionar</button>
+      <button type="button" class="mini escondido" id="f-cancelar">Cancelar</button>
+    </div>
+  </form>
+
+  <div class="filtros-despesas">
+    <input type="search" id="d-procurar" placeholder="Procurar na descrição" aria-label="Procurar na descrição" maxlength="60">
+    <div class="linha-campos">
+      <label class="campo">Categoria
+        <select id="d-filtro-cat">
+          <option value="">Todas as categorias</option>
+          <option>Alimentação</option>
+          <option>Subscrições</option>
+          <option>Lazer</option>
+          <option>Essenciais</option>
+          <option>Investimentos</option>
+          <option>Receita</option>
+        </select>
+      </label>
+      <label class="campo">Mostrar
+        <select id="d-ambito">
+          <option value="mes">Neste mês</option>
+          <option value="todos">Em todos os meses</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="cabeca-tabela">
+    <h2 id="d-titulo">Lançamentos do mês</h2>
+    <button type="button" class="mini" id="d-csv">⬇ CSV</button>
+  </div>
+  <div class="rolar">
+    <table class="planilha" id="tab-despesas" aria-label="Lançamentos do mês">
+      <thead>
+        <tr>
+          <th scope="col">Data</th>
+          <th scope="col">Descrição</th>
+          <th scope="col">Categoria</th>
+          <th scope="col" class="dir">Valor</th>
+          <th scope="col" class="dir"><span class="so-leitor">Apagar</span></th>
+        </tr>
+      </thead>
+      <tbody id="corpo-despesas"></tbody>
+    </table>
+  </div>
+  <p class="vazio escondido" id="d-vazio">Sem lançamentos neste mês.</p>
+  <p class="dica">Toca num lançamento para o corrigir.</p>
+
+  <h2>Por categoria</h2>
+  <div class="rolar">
+    <table class="planilha" id="tab-categorias" aria-label="Totais por categoria">
+      <thead>
+        <tr>
+          <th scope="col">Categoria</th>
+          <th scope="col" class="dir">Total</th>
+        </tr>
+      </thead>
+      <tbody id="corpo-categorias"></tbody>
+    </table>
+  </div>
+  <p class="vazio escondido" id="c-vazio">—</p>
+
+  <h2>Últimos 12 meses</h2>
+  <div class="resumo-meses" id="resumo-meses" role="group" aria-label="Gastos dos últimos 12 meses"></div>
+  <p class="dica" id="resumo-compara"></p>
+</section>
+
+<!-- ============ HÁBITOS ============ -->
+<section id="painel-habitos" class="painel" role="tabpanel" aria-labelledby="aba-habitos">
+  <div class="mes" aria-label="Escolher mês">
+    <button type="button" class="seta" id="h-ant" aria-label="Mês anterior">‹</button>
+    <strong id="h-mes" aria-live="polite">—</strong>
+    <button type="button" class="seta" id="h-prox" aria-label="Mês seguinte">›</button>
+    <button type="button" class="mini" id="h-hoje">Hoje</button>
+  </div>
+  <p class="dica">Toca num dia para marcar. Toca no nome para mudar. Desliza para o lado para ver todos os dias.</p>
+
+  <div class="rolar">
+    <table class="planilha habitos" id="tab-habitos" aria-label="Hábitos do mês">
+      <thead id="cabeca-habitos"></thead>
+      <tbody id="corpo-habitos"></tbody>
+    </table>
+  </div>
+  <p class="vazio escondido" id="h-vazio">Ainda não tens hábitos. Adiciona o primeiro em baixo.</p>
+
+  <form id="f-habito" class="form-habito" autocomplete="off" novalidate>
+    <input type="text" id="f-nome" maxlength="30" placeholder="Novo hábito (ex.: beber água)" aria-label="Nome do novo hábito" required>
+    <button type="submit" class="principal">+ Adicionar</button>
+  </form>
+  <div class="acoes-rodape">
+    <button type="button" class="mini" id="h-csv">⬇ CSV</button>
+  </div>
+</section>
+<!-- ============ SUBSCRIÇÕES ============ -->
+<section id="painel-subscricoes" class="painel" role="tabpanel" aria-labelledby="aba-subscricoes">
+  <div class="totais">
+    <div class="total"><span>Ativas</span><strong id="s-ativas">0</strong></div>
+    <div class="total"><span>Por mês</span><strong id="s-mes">0,00 €</strong></div>
+    <div class="total"><span>Por ano</span><strong id="s-ano">0,00 €</strong></div>
+  </div>
+
+  <form id="f-sub" class="form-planilha" autocomplete="off" novalidate>
+    <div class="linha-campos">
+      <label class="campo">Nome
+        <input type="text" id="fs-nome" maxlength="60" placeholder="Ex.: Netflix" required>
+      </label>
+    </div>
+    <div class="linha-campos">
+      <label class="campo">Valor (€)
+        <input type="text" id="fs-valor" inputmode="decimal" placeholder="0,00" maxlength="12" required>
+      </label>
+      <label class="campo">Frequência
+        <select id="fs-freq">
+          <option value="mes">Todos os meses</option>
+          <option value="quinzenal">A cada 15 dias</option>
+        </select>
+      </label>
+    </div>
+    <div class="linha-campos" id="linha-dia">
+      <label class="campo">Dia do mês
+        <input type="number" id="fs-dia" inputmode="numeric" min="1" max="31" value="1" required>
+      </label>
+    </div>
+    <div class="linha-campos escondido" id="linha-data">
+      <label class="campo">Primeira cobrança
+        <input type="date" id="fs-data" required>
+      </label>
+    </div>
+    <div class="acoes-form">
+      <button type="submit" class="principal" id="fs-guardar">Adicionar</button>
+      <button type="button" class="mini escondido" id="fs-cancelar">Cancelar</button>
+    </div>
+  </form>
+
+  <div class="cabeca-tabela">
+    <h2>Subscrições fixas</h2>
+  </div>
+  <ul class="subs" id="lista-subs"></ul>
+  <p class="vazio escondido" id="s-vazio">Ainda não tens subscrições fixas.</p>
+  <p class="dica">As subscrições ativas entram automaticamente nas Despesas deste mês e dos meses seguintes, na categoria Subscrições. O dia 31 fica no último dia dos meses mais curtos. Nas de 15 em 15 dias, o total por mês é uma média.</p>
+</section>
+</main>
+
+<footer class="rodape">
+  <button type="button" class="mini" id="b-copia">Copiar cópia de segurança</button>
+  <button type="button" class="mini" id="b-ficheiro">Guardar ficheiro .json</button>
+  <button type="button" class="mini" id="b-restaurar">Restaurar cópia</button>
+  <button type="button" class="mini" id="b-restaurar-ficheiro">Restaurar ficheiro .json</button>
+  <input type="file" id="a-restaurar-ficheiro" accept=".json,application/json,text/plain" class="escondido" aria-label="Escolher ficheiro de cópia de segurança">
+  <p class="nota">Os dados ficam só neste telemóvel. Faz uma cópia de vez em quando, antes de limpares os dados do browser.</p>
+</footer>
+
+<div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+<script src="dados.js" defer></script>
+<script src="despesas.js" defer></script>
+<script src="habitos.js" defer></script>
+<script src="subscricoes.js" defer></script>
+<script src="inicio.js" defer></script>
+</body>
+</html>
